@@ -12,4 +12,17 @@ final class Profiles
 
         return GameProfile::fromArray('gmod', $config['profiles']['gmod']);
     }
+
+    /** @return array<string, GameProfile> */
+    public static function all(): array
+    {
+        $config = require __DIR__ . '/../../config/fastdl.php';
+
+        $profiles = [];
+        foreach ($config['profiles'] as $id => $data) {
+            $profiles[$id] = GameProfile::fromArray($id, $data);
+        }
+
+        return $profiles;
+    }
 }

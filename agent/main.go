@@ -20,7 +20,7 @@ import (
 )
 
 // Version is reported to the panel. It is overridden at build time with -ldflags.
-var Version = "0.1.0"
+var Version = "0.2.0"
 
 // Config is read from the environment once at start.
 type Config struct {

@@ -44,6 +44,11 @@ return [
     'history_days' => (int) env('FASTDL_HISTORY_DAYS', 30),
 
     /*
+     * Intervals a server may pick for automatic syncs, in minutes.
+     */
+    'schedule_intervals' => [60, 180, 360, 720, 1440],
+
+    /*
      * Game profiles. The key is the short name used as the bucket prefix, so Garry's Mod content
      * ends up under gmod/materials, gmod/models and so on.
      */
@@ -56,6 +61,68 @@ return [
             'addon_dir' => 'addons',
             'never' => ['lua', 'cfg', 'data', 'gamemodes', 'cache', 'downloads', 'download', 'bin', 'sv.db', 'settings'],
             'block_ext' => ['lua', 'dll', 'so', 'exe', 'bat', 'sh', 'cfg', 'db', 'txt', 'log', 'sqlite', 'json', 'vdf', 'bz2', 'gma'],
+            // Optional extras, both off until a server owner turns them on.
+            'resource_list' => 'lua/autorun/server/fastdl_resources.lua',
+            'resource_list_skip' => ['maps'],
+            'config_file' => 'cfg/server.cfg',
+        ],
+        'css' => [
+            'name' => 'Counter-Strike: Source',
+            'game_dir' => 'cstrike',
+            'egg_match' => ['counter-strike: source', 'counter strike: source', 'counter-strike source', 'css'],
+            'folders' => ['materials', 'models', 'sound', 'maps', 'resource', 'particles'],
+            'addon_dir' => 'custom',
+            'never' => ['cfg', 'addons', 'bin', 'logs', 'scripts', 'download', 'downloads', 'downloadlists'],
+            'block_ext' => ['dll', 'so', 'exe', 'bat', 'sh', 'cfg', 'db', 'txt', 'log', 'sqlite', 'json', 'vdf', 'bz2', 'smx', 'sp', 'vpk'],
+            'config_file' => 'cfg/server.cfg',
+        ],
+        'tf2' => [
+            'name' => 'Team Fortress 2',
+            'game_dir' => 'tf',
+            'egg_match' => ['team fortress', 'tf2'],
+            'folders' => ['materials', 'models', 'sound', 'maps', 'resource', 'particles'],
+            'addon_dir' => 'custom',
+            'never' => ['cfg', 'addons', 'bin', 'logs', 'scripts', 'download', 'downloads', 'downloadlists', 'replay'],
+            'block_ext' => ['dll', 'so', 'exe', 'bat', 'sh', 'cfg', 'db', 'txt', 'log', 'sqlite', 'json', 'vdf', 'bz2', 'smx', 'sp', 'vpk'],
+            'config_file' => 'cfg/server.cfg',
+        ],
+        'csgo' => [
+            'name' => 'Counter-Strike: Global Offensive',
+            'game_dir' => 'csgo',
+            'egg_match' => ['global offensive', 'csgo', 'cs:go'],
+            'folders' => ['materials', 'models', 'sound', 'maps', 'resource', 'particles'],
+            'never' => ['cfg', 'addons', 'bin', 'logs', 'scripts', 'download', 'downloads'],
+            'block_ext' => ['dll', 'so', 'exe', 'bat', 'sh', 'cfg', 'db', 'txt', 'log', 'sqlite', 'json', 'vdf', 'bz2', 'smx', 'sp', 'vpk'],
+            'config_file' => 'cfg/server.cfg',
+        ],
+        'l4d2' => [
+            'name' => 'Left 4 Dead 2',
+            'game_dir' => 'left4dead2',
+            'egg_match' => ['left 4 dead 2', 'l4d2'],
+            'folders' => ['materials', 'models', 'sound', 'maps', 'resource', 'particles'],
+            'never' => ['cfg', 'addons', 'bin', 'logs', 'scripts', 'download', 'downloads'],
+            'block_ext' => ['dll', 'so', 'exe', 'bat', 'sh', 'cfg', 'db', 'txt', 'log', 'sqlite', 'json', 'vdf', 'bz2', 'smx', 'sp', 'vpk'],
+            'config_file' => 'cfg/server.cfg',
+        ],
+        'hl2dm' => [
+            'name' => 'Half-Life 2: Deathmatch',
+            'game_dir' => 'hl2mp',
+            'egg_match' => ['half-life 2: deathmatch', 'half-life 2 deathmatch', 'hl2dm', 'hl2mp'],
+            'folders' => ['materials', 'models', 'sound', 'maps', 'resource', 'particles'],
+            'addon_dir' => 'custom',
+            'never' => ['cfg', 'addons', 'bin', 'logs', 'scripts', 'download', 'downloads', 'downloadlists'],
+            'block_ext' => ['dll', 'so', 'exe', 'bat', 'sh', 'cfg', 'db', 'txt', 'log', 'sqlite', 'json', 'vdf', 'bz2', 'smx', 'sp', 'vpk'],
+            'config_file' => 'cfg/server.cfg',
+        ],
+        'dods' => [
+            'name' => 'Day of Defeat: Source',
+            'game_dir' => 'dod',
+            'egg_match' => ['day of defeat', 'dods'],
+            'folders' => ['materials', 'models', 'sound', 'maps', 'resource', 'particles'],
+            'addon_dir' => 'custom',
+            'never' => ['cfg', 'addons', 'bin', 'logs', 'scripts', 'download', 'downloads', 'downloadlists'],
+            'block_ext' => ['dll', 'so', 'exe', 'bat', 'sh', 'cfg', 'db', 'txt', 'log', 'sqlite', 'json', 'vdf', 'bz2', 'smx', 'sp', 'vpk'],
+            'config_file' => 'cfg/server.cfg',
         ],
     ],
 ];

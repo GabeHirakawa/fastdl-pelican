@@ -53,11 +53,13 @@ class StorageClient
         ];
 
         if ($this->target->endpoint) {
-            if (($reason = self::guard()->check($this->target->endpoint)) !== null) {
+            $endpoint = self::apiEndpoint($this->target->endpoint, (string) $this->target->bucket);
+
+            if (($reason = self::guard()->check($endpoint)) !== null) {
                 throw FastdlException::make('endpoint_' . $reason);
             }
 
-            $config['endpoint'] = rtrim($this->target->endpoint, '/');
+            $config['endpoint'] = $endpoint;
         }
 
         return $this->client = new S3Client($config);
@@ -226,15 +228,62 @@ class StorageClient
         return $steps;
     }
 
-    public static function describe(Throwable $exception): string
+    /**
+     * Providers often show the address with the bucket in front, for example
+     * https://my-space.nyc3.digitaloceanspaces.com. The S3 client adds the bucket
+     * itself, so that spelling is reduced to the plain API address.
+     */
+    public static function apiEndpoint(string $endpoint, string $bucket): string
     {
-        if ($exception instanceof AwsException) {
-            $code = $exception->getAwsErrorCode() ?: ('HTTP ' . $exception->getStatusCode());
-            $message = $exception->getAwsErrorMessage();
+        $endpoint = rtrim(trim($endpoint), '/');
+        $host = (string) parse_url($endpoint, PHP_URL_HOST);
 
-            return $message ? "$code: $message" : (string) $code;
+        if ($bucket !== '' && str_starts_with(strtolower($host), strtolower($bucket) . '.') && substr_count($host, '.') >= 3) {
+            $position = strpos($endpoint, $host);
+
+            return substr($endpoint, 0, $position) . substr($host, strlen($bucket) + 1) . substr($endpoint, $position + strlen($host));
         }
 
-        return Str::limit($exception->getMessage(), 300);
+        return $endpoint;
+    }
+
+    public static function describe(Throwable $exception): string
+    {
+        if (!$exception instanceof AwsException) {
+            return Str::limit($exception->getMessage(), 300);
+        }
+
+        $code = $exception->getAwsErrorCode();
+        $message = $exception->getAwsErrorMessage();
+        if ($code && $message) {
+            return "$code: $message";
+        }
+
+        // No S3 error in the answer. Either nothing answered at all (wrong host, DNS, TLS),
+        // or something that is not an S3 API did, such as a CDN or website address.
+        $status = $exception->getStatusCode();
+        $previous = $exception->getPrevious();
+
+        if (!$status) {
+            $detail = $previous?->getMessage() ?: $exception->getMessage();
+
+            return trans('fastdl::strings.storage.error_no_answer', ['error' => Str::limit(self::withoutSecrets($detail), 220)]);
+        }
+
+        $body = trim(strip_tags((string) $exception->getResponse()?->getBody()));
+        $hint = match (true) {
+            in_array($status, [401, 403], true) => trans('fastdl::strings.storage.hint_denied'),
+            in_array($status, [301, 307, 308], true) => trans('fastdl::strings.storage.hint_redirect'),
+            in_array($status, [400, 404, 405], true) => trans('fastdl::strings.storage.hint_not_s3'),
+            default => '',
+        };
+
+        return trim(($code ?: "HTTP $status") . '. ' . $hint . ($body !== '' ? ' ' . Str::limit(self::withoutSecrets(preg_replace('/\s+/', ' ', $body)), 160) : ''));
+    }
+
+    /** Signed links and keys must not end up in an error message. */
+    private static function withoutSecrets(string $text): string
+    {
+        return (string) preg_replace('/([?&](?:X-Amz-[A-Za-z-]+|AWSAccessKeyId|Signature)=)[^&\s"\']+/i', '$1…', $text);
     }
 }

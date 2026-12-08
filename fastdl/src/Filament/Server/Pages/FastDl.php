@@ -26,6 +26,7 @@ use GabeHirakawa\Fastdl\Models\SyncRunEntry;
 use GabeHirakawa\Fastdl\Providers\FastdlPluginProvider as Permissions;
 use GabeHirakawa\Fastdl\Services\ProfileRepository;
 use GabeHirakawa\Fastdl\Services\RunService;
+use GabeHirakawa\Fastdl\Services\ServerFiles;
 use GabeHirakawa\Fastdl\Services\WingsFiles;
 use GabeHirakawa\Fastdl\Sync\GameProfile;
 use GabeHirakawa\Fastdl\Sync\KeyLayout;
@@ -106,6 +107,9 @@ class FastDl extends Page
             'storage_target_id' => $this->usableStorage()->has($config->storage_target_id) ? $config->storage_target_id : null,
             'delete_mode' => $config->delete_mode->value,
             'upload_plain' => $config->upload_plain,
+            'sync_interval_minutes' => $config->sync_interval_minutes,
+            'write_resource_list' => $config->write_resource_list,
+            'set_download_url' => $config->set_download_url,
         ]);
 
         if ($this->profile() !== null) {
@@ -287,10 +291,57 @@ class FastDl extends Page
                     ->disabled(!$canUpdate)
                     ->live()
                     ->afterStateUpdated(fn () => $this->saveSettings()),
+                Select::make('sync_interval_minutes')
+                    ->label(trans('fastdl::strings.setup.schedule'))
+                    ->helperText(trans('fastdl::strings.setup.schedule_help'))
+                    ->placeholder(trans('fastdl::strings.setup.schedule_off'))
+                    ->options(fn () => self::scheduleOptions())
+                    ->disabled(!$canUpdate)
+                    ->columnSpanFull()
+                    ->live()
+                    ->afterStateUpdated(fn () => $this->saveSettings()),
+                Toggle::make('set_download_url')
+                    ->columnSpanFull()
+                    ->label(trans('fastdl::strings.setup.set_download_url'))
+                    ->helperText(fn () => trans('fastdl::strings.setup.set_download_url_help', ['file' => $this->profile()?->configFile]))
+                    ->inline(false)
+                    ->visible(fn () => $this->profile()?->configFile !== null)
+                    ->disabled(!$canUpdate)
+                    ->live()
+                    ->afterStateUpdated(fn () => $this->saveSettings(extrasChanged: true)),
+                Toggle::make('write_resource_list')
+                    ->columnSpanFull()
+                    ->label(trans('fastdl::strings.setup.write_resource_list'))
+                    ->helperText(fn () => trans('fastdl::strings.setup.write_resource_list_help', ['file' => $this->profile()?->resourceList]))
+                    ->inline(false)
+                    ->visible(fn () => $this->profile()?->resourceList !== null)
+                    ->disabled(!$canUpdate)
+                    ->live()
+                    ->afterStateUpdated(fn () => $this->saveSettings(extrasChanged: true)),
             ]);
     }
 
-    public function saveSettings(bool $profileChanged = false): void
+    /** @return array<int, string> minutes => label */
+    public static function scheduleOptions(): array
+    {
+        $options = [];
+        foreach ((array) config('fastdl.schedule_intervals', []) as $minutes) {
+            $minutes = (int) $minutes;
+            if ($minutes < 5) {
+                continue;
+            }
+
+            $options[$minutes] = match (true) {
+                $minutes % 1440 === 0 => trans_choice('fastdl::strings.setup.schedule_days', intdiv($minutes, 1440)),
+                $minutes % 60 === 0 => trans_choice('fastdl::strings.setup.schedule_hours', intdiv($minutes, 60)),
+                default => trans_choice('fastdl::strings.setup.schedule_minutes', $minutes),
+            };
+        }
+
+        return $options;
+    }
+
+    public function saveSettings(bool $profileChanged = false, bool $extrasChanged = false): void
     {
         $canUpdate = $this->allowed(Permissions::PERMISSION_UPDATE);
         $canStorage = $this->allowed(Permissions::PERMISSION_STORAGE);
@@ -303,6 +354,13 @@ class FastDl extends Page
             $config->profile = $profile?->id;
             $config->delete_mode = DeleteMode::tryFrom((string) ($this->data['delete_mode'] ?? '')) ?? DeleteMode::Mirror;
             $config->upload_plain = (bool) ($this->data['upload_plain'] ?? false);
+
+            $interval = (int) ($this->data['sync_interval_minutes'] ?? 0);
+            $config->sync_interval_minutes = array_key_exists($interval, self::scheduleOptions()) ? $interval : null;
+
+            // The extras only exist for games that support them
+            $config->write_resource_list = $profile?->resourceList !== null && (bool) ($this->data['write_resource_list'] ?? false);
+            $config->set_download_url = $profile?->configFile !== null && (bool) ($this->data['set_download_url'] ?? false);
         }
 
         if ($canStorage) {
@@ -320,6 +378,16 @@ class FastDl extends Page
         }
 
         Activity::event('server:fastdl.settings')->log();
+
+        // Switching an extra on or off takes effect right away, not only after the next sync
+        if ($canUpdate && ($extrasChanged || $profileChanged || $config->wasChanged('storage_target_id'))) {
+            $problems = app(ServerFiles::class)->apply($this->server());
+            if ($problems !== []) {
+                Notification::make()->title(trans('fastdl::strings.setup.saved'))->body(implode(' ', $problems))->warning()->send();
+
+                return;
+            }
+        }
 
         Notification::make()->title(trans('fastdl::strings.setup.saved'))->success()->send();
     }
