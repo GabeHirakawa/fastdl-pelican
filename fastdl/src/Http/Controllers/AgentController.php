@@ -91,6 +91,14 @@ class AgentController extends Controller
     public function files(Request $request, int $run): JsonResponse
     {
         $run = $this->run($request, $run);
+
+        // The agent could not read the server's files. That is never an empty server,
+        // and it ends the run in the upload phase too.
+        $error = $request->input('error');
+        if (is_string($error) && $error !== '') {
+            return $this->status($this->runs->fail($run, trans('fastdl::strings.run.agent_failed', ['error' => mb_substr($error, 0, 500)])));
+        }
+
         if ($run->status !== RunStatus::Scanning) {
             return $this->status($run);
         }
@@ -99,13 +107,7 @@ class AgentController extends Controller
             'files' => ['present', 'array', 'max:5000'],
             'files.*' => ['array', 'size:3'],
             'done' => ['required', 'boolean'],
-            'error' => ['nullable', 'string', 'max:500'],
         ]);
-
-        // The agent could not read the server's files. That is never an empty server.
-        if (filled($data['error'] ?? null)) {
-            return $this->status($this->runs->fail($run, trans('fastdl::strings.run.agent_failed', ['error' => $data['error']])));
-        }
 
         $this->runs->storeScan($run, $data['files']);
 
