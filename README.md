@@ -206,7 +206,7 @@ The panel–agent protocol is documented in [`agent/PROTOCOL.md`](agent/PROTOCOL
 ### Releasing
 
 1. Bump `version` in `plugin.json` and `Version` in `agent/main.go`, then merge to `master`.
-2. Tag the commit: `git tag v0.2.1 && git push origin v0.2.1`.
+2. Tag the commit: `git tag v0.2.2 && git push origin v0.2.2`.
 
 The release workflow attaches `fastdl.zip` and `update.json` to the GitHub
 release, and CI publishes the agent image under the same version tag. The Hub

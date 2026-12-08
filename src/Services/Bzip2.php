@@ -5,41 +5,39 @@ namespace GabeHirakawa\Fastdl\Services;
 use GabeHirakawa\Fastdl\Exceptions\FastdlException;
 
 /**
- * bzip2 compression for the panel relay. The official panel image ships ext-bz2;
- * the bzip2 binary is used when the extension is missing.
+ * bzip2 compression for the panel relay. Needs PHP's bz2 extension, which the official
+ * panel image ships. Nodes with an agent never use this.
  */
 class Bzip2
 {
+    public static function available(): bool
+    {
+        return function_exists('bzopen');
+    }
+
     public static function compress(string $source, string $destination): void
     {
-        if (function_exists('bzopen')) {
-            $in = fopen($source, 'rb');
-            $out = bzopen($destination, 'w');
-
-            if ($in === false || $out === false) {
-                throw FastdlException::make('compress_failed');
-            }
-
-            try {
-                while (!feof($in)) {
-                    $chunk = fread($in, 1024 * 1024);
-                    if ($chunk === false || ($chunk !== '' && bzwrite($out, $chunk) === false)) {
-                        throw FastdlException::make('compress_failed');
-                    }
-                }
-            } finally {
-                fclose($in);
-                bzclose($out);
-            }
-
-            return;
+        if (!self::available()) {
+            throw FastdlException::make('bz2_missing');
         }
 
-        $command = sprintf('bzip2 -9 -c %s > %s', escapeshellarg($source), escapeshellarg($destination));
-        exec($command, $output, $status);
+        $in = fopen($source, 'rb');
+        $out = bzopen($destination, 'w');
 
-        if ($status !== 0) {
+        if ($in === false || $out === false) {
             throw FastdlException::make('compress_failed');
+        }
+
+        try {
+            while (!feof($in)) {
+                $chunk = fread($in, 1024 * 1024);
+                if ($chunk === false || ($chunk !== '' && bzwrite($out, $chunk) === false)) {
+                    throw FastdlException::make('compress_failed');
+                }
+            }
+        } finally {
+            fclose($in);
+            bzclose($out);
         }
     }
 }

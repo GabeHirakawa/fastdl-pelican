@@ -159,8 +159,7 @@ class WingsFiles
             ->get($server->node->getConnectionAddress() . '/download/file', ['token' => $token->toString()]);
 
         if (!$response->successful()) {
-            @unlink($destination);
-
+            // The destination now holds the error body. The caller overwrites or discards it.
             throw FastdlException::make('download_failed', ['status' => $response->status()]);
         }
     }

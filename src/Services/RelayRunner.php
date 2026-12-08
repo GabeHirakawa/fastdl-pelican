@@ -67,6 +67,7 @@ class RelayRunner
         $sent = 0;
         $capReached = false;
 
+        // Both scratch files are overwritten for every entry and go away with the directory
         $temporary = TemporaryDirectory::make()->deleteWhenDestroyed();
         $source = $temporary->path('source.bin');
         $packed = $temporary->path('packed.bz2');
@@ -104,9 +105,6 @@ class RelayRunner
                 $this->runs->recordUploaded($run, $entry, (int) filesize($upload));
             } catch (Throwable $exception) {
                 $this->runs->recordFailed($run, $entry, $exception instanceof FastdlException ? $exception->getMessage() : StorageClient::describe($exception));
-            } finally {
-                @unlink($source);
-                @unlink($packed);
             }
 
             $sent += $entry->size;

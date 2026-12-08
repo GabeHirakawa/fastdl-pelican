@@ -62,7 +62,7 @@ final class Planner
             $known = $manifest[$key] ?? null;
 
             if ($file->size === 0) {
-                // Nothing to serve, and an existing copy (if any) is removed below.
+                // Nothing to serve. An object uploaded earlier for this key is removed below.
                 $entries[] = new PlanEntry(PlanEntry::SKIP, $key, $file->path, 0, $file->mtime, PlanEntry::REASON_EMPTY);
                 unset($winners[$key]);
 

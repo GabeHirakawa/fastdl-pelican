@@ -233,6 +233,7 @@ return [
         'node_unreachable' => 'The node did not answer: :error',
         'download_failed' => 'The node refused the download (HTTP :status).',
         'compress_failed' => 'The file could not be compressed.',
+        'bz2_missing' => 'The panel is missing the PHP bz2 extension. Install it, or add a FastDL agent to this node.',
         'endpoint_invalid' => 'The endpoint is not a valid address.',
         'endpoint_scheme' => 'The endpoint must start with https://.',
         'endpoint_private' => 'The endpoint points to a private or local address, which is not allowed on this panel.',
