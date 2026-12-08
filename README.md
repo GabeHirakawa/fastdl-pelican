@@ -100,10 +100,10 @@ the panel.
 
 ### Updating
 
-The panel checks the latest GitHub release. When a newer version is available,
-the Plugins page shows an **Update** button; `php artisan p:plugin:update fastdl`
-does the same. After updating the plugin, pull the new agent image on each node
-and restart the agent.
+Updates are delivered through the [Pelican Hub](https://hub.pelican.dev). When
+a newer version is available, the Plugins page shows an **Update** button;
+`php artisan p:plugin:update fastdl` does the same. After updating the plugin,
+pull the new agent image on each node and restart the agent.
 
 ## Usage
 
@@ -206,7 +206,9 @@ The panel–agent protocol is documented in [`agent/PROTOCOL.md`](agent/PROTOCOL
 ### Releasing
 
 1. Bump `version` in `plugin.json` and `Version` in `agent/main.go`, then merge to `master`.
-2. Tag the commit: `git tag v0.2.0 && git push origin v0.2.0`.
+2. Tag the commit: `git tag v0.2.1 && git push origin v0.2.1`.
 
 The release workflow attaches `fastdl.zip` and `update.json` to the GitHub
-release. CI publishes the agent image under the same version tag.
+release, and CI publishes the agent image under the same version tag. The Hub
+picks up the new version from the repository; `update.json` on the release is
+kept for installs older than 0.2.1, which still read it.
