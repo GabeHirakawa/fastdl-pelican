@@ -98,6 +98,17 @@ func (c *PanelClient) Files(ctx context.Context, run int64, files []FileInfo, do
 	return reply.Status, err
 }
 
+// Fail tells the panel the server's files could not be read, so the run ends
+// as failed. Reporting an empty file list instead would look like an emptied
+// server and could remove everything from the bucket.
+func (c *PanelClient) Fail(ctx context.Context, run int64, reason string) error {
+	if len(reason) > 400 {
+		reason = reason[:400]
+	}
+	var reply RunReply
+	return c.post(ctx, fmt.Sprintf("/runs/%d/files", run), map[string]any{"files": []FileInfo{}, "done": false, "error": reason}, &reply)
+}
+
 func (c *PanelClient) Next(ctx context.Context, run int64, limit int) (*RunReply, error) {
 	var reply RunReply
 	return &reply, c.post(ctx, fmt.Sprintf("/runs/%d/next", run), map[string]any{"limit": limit}, &reply)

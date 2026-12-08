@@ -99,7 +99,13 @@ class AgentController extends Controller
             'files' => ['present', 'array', 'max:5000'],
             'files.*' => ['array', 'size:3'],
             'done' => ['required', 'boolean'],
+            'error' => ['nullable', 'string', 'max:500'],
         ]);
+
+        // The agent could not read the server's files. That is never an empty server.
+        if (filled($data['error'] ?? null)) {
+            return $this->status($this->runs->fail($run, trans('fastdl::strings.run.agent_failed', ['error' => $data['error']])));
+        }
 
         $this->runs->storeScan($run, $data['files']);
 
@@ -214,6 +220,9 @@ class AgentController extends Controller
         if ($run->status !== RunStatus::Uploading) {
             return $this->status($run);
         }
+
+        // An empty list is the agent's heartbeat during a long compress or upload
+        $run->forceFill(['last_activity_at' => now()])->save();
 
         foreach ($data['results'] as $result) {
             $entry = $this->entry($run, (int) $result['id']);

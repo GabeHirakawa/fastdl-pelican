@@ -77,13 +77,19 @@ class RelayRunner
                 break;
             }
 
-            if ($cap > 0 && $sent > 0 && $sent + $entry->size > $cap) {
+            // A file that is larger than the whole limit can never go through the panel
+            if ($cap > 0 && $entry->size > $cap) {
+                $this->runs->recordFailed($run, $entry, trans('fastdl::strings.run.relay_too_large', ['cap' => (int) config('fastdl.relay_cap_mb')]));
+
+                continue;
+            }
+
+            if ($cap > 0 && $sent + $entry->size > $cap) {
                 $capReached = true;
                 $entry->forceFill(['state' => SyncRunEntry::STATE_PENDING])->save();
 
                 break;
             }
-
 
             try {
                 $this->wings->download($run->server, $user, WingsFiles::join($gameDir, (string) $entry->source_path), $source);

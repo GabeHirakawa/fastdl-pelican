@@ -65,7 +65,7 @@ func (a *Agent) handle(ctx context.Context, job *Job) error {
 	root, err := OpenServerRoot(a.cfg.VolumesDir, job.ServerUUID)
 	if err != nil {
 		// Tell the panel right away instead of leaving the run to time out.
-		_, _ = a.panel.Files(ctx, job.RunID, nil, true)
+		_ = a.panel.Fail(ctx, job.RunID, err.Error())
 		return err
 	}
 	defer root.Close()
@@ -81,6 +81,9 @@ func (a *Agent) handle(ctx context.Context, job *Job) error {
 			return a.panel.Files(ctx, job.RunID, batch, done)
 		})
 		if err != nil {
+			if !errors.Is(err, context.Canceled) {
+				_ = a.panel.Fail(ctx, job.RunID, err.Error())
+			}
 			return err
 		}
 

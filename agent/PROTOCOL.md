@@ -8,7 +8,7 @@ out work for servers on that node.
 | Route | Body | Answer |
 | --- | --- | --- |
 | `/poll` | `{version}` | `{job, poll_seconds}`. `job` is `null` when there is no work. |
-| `/runs/{id}/files` | `{files: [[path, size, mtime], ...], done}` | `{status}` |
+| `/runs/{id}/files` | `{files: [[path, size, mtime], ...], done}`, or `{files: [], done: false, error}` when the files cannot be read | `{status}` |
 | `/runs/{id}/next` | `{limit}` | `{status, uploads}` |
 | `/runs/{id}/multipart` | `{id, size}` | `{part_size, urls}` |
 | `/runs/{id}/results` | `{results: [{id, ok, stored_size, error, parts}]}` | `{status}` |

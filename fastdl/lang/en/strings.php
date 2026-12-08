@@ -144,6 +144,8 @@ return [
         'cancelled' => 'Cancelled by a user.',
         'stale' => 'No progress for :minutes minutes. The node agent or the queue worker may have stopped.',
         'needs_confirmation' => ':count files in ticked folders are missing from the server, :percent% of what this server has uploaded. A sync would remove them from the bucket. Check that the server\'s files are intact, then continue.',
+        'relay_too_large' => 'Larger than the :cap MB limit for syncs relayed through the panel. Install the node agent to upload it.',
+        'agent_failed' => 'The node agent could not read the server files: :error',
         'relay_cap' => 'Stopped at the :cap MB limit for syncs relayed through the panel. :remaining files are left. Run the sync again to continue, or ask an administrator to install the node agent.',
         'new' => 'New',
         'changed' => 'Changed',

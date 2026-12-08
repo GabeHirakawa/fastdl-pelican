@@ -68,28 +68,38 @@ final class EndpointGuard
 
     public static function isPublicAddress(string $address): bool
     {
-        if (!filter_var($address, FILTER_VALIDATE_IP)) {
+        $packed = @inet_pton($address);
+        if ($packed === false) {
             return false;
         }
 
-        // IPv4-mapped IPv6 (::ffff:a.b.c.d) is judged as the IPv4 address it wraps.
-        if (preg_match('/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $address, $matches)) {
-            $address = $matches[1];
+        // Work on the binary form, so every spelling of an address is judged the same.
+        if (strlen($packed) === 16) {
+            $head = substr($packed, 0, 12);
+
+            // IPv4-mapped (::ffff:a.b.c.d), IPv4-compatible (::a.b.c.d) and NAT64 (64:ff9b::/96)
+            // all reach the IPv4 address in the last four bytes.
+            if ($head === str_repeat("\0", 10) . "\xff\xff" || $head === "\x00\x64\xff\x9b" . str_repeat("\0", 8) || ($head === str_repeat("\0", 12) && substr($packed, 12) !== "\0\0\0\0" && substr($packed, 12) !== "\0\0\0\1")) {
+                $packed = substr($packed, 12);
+            }
         }
+
+        $address = (string) inet_ntop($packed);
 
         if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
             return false;
         }
 
-        // Carrier-grade NAT and IPv6 unique-local / link-local are not covered by the flags on every PHP build.
-        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        if (strlen($packed) === 4) {
+            // Carrier-grade NAT is not covered by the flags.
             $long = ip2long($address);
 
             return !($long >= ip2long('100.64.0.0') && $long <= ip2long('100.127.255.255'));
         }
 
-        $first = strtolower(substr($address, 0, 2));
+        // Unique-local (fc00::/7), link-local (fe80::/10), site-local (fec0::/10) and multicast (ff00::/8)
+        $first = ord($packed[0]);
 
-        return !in_array($first, ['fc', 'fd', 'fe'], true);
+        return !(($first & 0xfe) === 0xfc || $first === 0xfe || $first === 0xff);
     }
 }
