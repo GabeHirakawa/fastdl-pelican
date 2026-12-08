@@ -32,3 +32,13 @@ spl_autoload_register(function (string $class): void {
         }
     }
 });
+
+// The config file calls Laravel's env() helper, which is missing without the panel.
+if (!function_exists('env')) {
+    function env(string $key, mixed $default = null): mixed
+    {
+        $value = getenv($key);
+
+        return $value === false ? $default : $value;
+    }
+}
