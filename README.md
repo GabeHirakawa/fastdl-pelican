@@ -1,53 +1,67 @@
 # FastDL Sync for Pelican
 
-A [Pelican](https://pelican.dev) panel plugin that syncs the folders you pick on a
-Source engine game server to S3-compatible storage, ready to be used as
-`sv_downloadurl` (FastDL). Garry's Mod is the first supported game.
+[![CI](https://github.com/GabeHirakawa/fastdl-pelican/actions/workflows/ci.yml/badge.svg)](https://github.com/GabeHirakawa/fastdl-pelican/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/GabeHirakawa/fastdl-pelican)](https://github.com/GabeHirakawa/fastdl-pelican/releases/latest)
 
-- You tick the folders and files that hold your custom content. Anything left
-  unticked is never uploaded, so stock game content stays out of the bucket.
-- Files land under the game's short name, for example `gmod/materials/...` and
-  `gmod/models/...`. Content inside `addons/<name>/` is flattened the same way
-  the game mounts it.
-- Files are bzip2 compressed. Only new and changed files are uploaded on later runs.
-- Uploads go straight from the node to the bucket through a small agent, so
-  large content never passes through the panel.
-- Works with any S3-compatible service (AWS S3, Cloudflare R2, Backblaze B2,
-  MinIO and others). Server owners can add their own storage, and admins can
-  offer shared storage.
+A [Pelican](https://pelican.dev) panel plugin that publishes Source engine server
+content to S3-compatible object storage for use as a FastDL (`sv_downloadurl`)
+mirror.
 
-Supported games: Garry's Mod, Counter-Strike: Source, Team Fortress 2,
-Counter-Strike: Global Offensive, Left 4 Dead 2, Half-Life 2: Deathmatch and
-Day of Defeat: Source. More can be added in `fastdl/config/fastdl.php`.
+## Features
 
-## Repository layout
+- **Selective sync.** Only the folders and files selected in the panel are
+  uploaded. Stock game content stays out of the bucket.
+- **Source-compatible layout.** Objects are stored under the game's short name
+  (`gmod/materials/...`, `gmod/models/...`). Content under `addons/<name>/` is
+  flattened the way the game mounts it.
+- **Incremental.** Files are bzip2 compressed, and later runs upload only new
+  and changed files.
+- **Direct uploads.** A small agent on each node uploads straight to the bucket
+  using short-lived presigned URLs. Content does not pass through the panel and
+  storage credentials never leave it.
+- **Any S3-compatible provider.** AWS S3, Cloudflare R2, DigitalOcean Spaces,
+  Backblaze B2, MinIO and others. Admins can provide shared storage, and server
+  owners can add their own.
+- **Optional automation.** Scheduled syncs, a managed `sv_downloadurl` line and
+  a generated `resource.AddSingleFile` list for Garry's Mod.
 
-| Folder    | What it is                                               |
-|-----------|----------------------------------------------------------|
-| `fastdl/` | The panel plugin. This is the folder you install.        |
-| `agent/`  | The node agent (Go), shipped as a Docker image.          |
+### Supported games
+
+Garry's Mod, Counter-Strike: Source, Team Fortress 2, Counter-Strike: Global
+Offensive, Left 4 Dead 2, Half-Life 2: Deathmatch, Day of Defeat: Source.
+
+Profiles are defined in [`fastdl/config/fastdl.php`](fastdl/config/fastdl.php).
 
 ## Requirements
 
-- Pelican panel v1.0.0-rc.5 or newer, with a working queue worker and scheduler
-- PHP `bz2` extension on the panel (included in the official Docker image). It is
-  only needed for nodes without an agent.
-- Docker on each node that should upload directly
+- Pelican panel v1.0.0-rc.5 or newer, with the queue worker and scheduler running
+- Docker on each node that runs the agent
+- PHP `bz2` extension on the panel, for nodes without an agent (included in the
+  official Docker image)
 
-## Install the plugin
+## Installation
 
-Easiest: in the admin area open **Plugins**, choose **Import**, and give it the
-URL of the latest release archive:
+### Plugin
+
+In the admin area, open **Plugins → Import** and enter the release URL:
 
 ```
 https://github.com/GabeHirakawa/fastdl-pelican/releases/latest/download/fastdl.zip
 ```
 
-Then install **FastDL Sync** from the list.
+Then install **FastDL Sync** from the plugin list.
 
-By hand: copy the `fastdl` folder into the panel's `plugins` directory, so that
-`plugins/fastdl/plugin.json` exists, then install it on the Plugins page or run
-`php artisan p:plugin:install fastdl`. With the official Docker compose file:
+<details>
+<summary>Manual installation</summary>
+
+Copy the `fastdl` directory into the panel's `plugins` directory so that
+`plugins/fastdl/plugin.json` exists, then run:
+
+```sh
+php artisan p:plugin:install fastdl
+```
+
+With the official Docker Compose setup:
 
 ```sh
 docker compose cp fastdl panel:/var/www/html/plugins/fastdl
@@ -55,117 +69,143 @@ docker compose exec -u root panel chown -R www-data:www-data /var/www/html/plugi
 docker compose exec panel php artisan p:plugin:install fastdl
 ```
 
-## Update the plugin
+</details>
 
-The panel checks the latest GitHub release. When there is a newer version, the
-Plugins page shows an **Update** button, and `php artisan p:plugin:update fastdl`
-does the same from a shell. Nothing updates on its own. After a plugin update,
-pull the new agent image on each node and restart the agent.
+### Node agent
 
-## Install the node agent
+1. In the admin area, open **FastDL → Node agents** and create an agent for the node.
+2. Run the displayed `docker run` command on that node.
 
-Without an agent a node still works, but files are relayed through the panel
-and each run stops after 2 GB. For real content, install the agent:
+The token is shown once and can be rotated from the same page.
 
-1. In the admin area open **FastDL → Node agents** and add an agent for the node.
-2. Run the `docker run` command it shows on that node. The token is shown once.
-   You can rotate it later.
+The agent mounts server volumes read-only and makes outbound connections only,
+to the panel and to the storage endpoint.
 
-The agent mounts the server volumes read-only, makes outbound connections only
-(to the panel and to the bucket) and never receives your storage keys. The panel
-hands it short-lived upload links instead.
+Nodes without an agent fall back to relaying files through the panel, limited
+to 2 GB per run. This is intended for testing and small servers.
 
-The command uses `ghcr.io/gabehirakawa/fastdl-agent:latest`. To use your own
-build instead, run `docker build -t fastdl-agent agent` and set `FASTDL_AGENT_IMAGE`.
+| Variable                  | Default    | Description                                    |
+|---------------------------|------------|------------------------------------------------|
+| `PANEL_URL`               | required   | Panel base URL                                 |
+| `AGENT_TOKEN`             | required   | Token from the Node agents page                |
+| `VOLUMES_DIR`             | `/volumes` | Mount point of the server volumes              |
+| `TMP_DIR`                 | system tmp | Scratch space for compressed files             |
+| `ALLOW_PRIVATE_ENDPOINTS` | `false`    | Allow storage endpoints on private addresses   |
+| `ALLOW_INSECURE_PANEL`    | `false`    | Allow a panel URL that is not HTTPS            |
 
-Agent settings (environment variables):
+The default image is `ghcr.io/gabehirakawa/fastdl-agent:latest`. To use a custom
+build, run `docker build -t fastdl-agent agent` and set `FASTDL_AGENT_IMAGE` on
+the panel.
 
-| Variable                  | Default    | Meaning                                              |
-|---------------------------|------------|------------------------------------------------------|
-| `PANEL_URL`               | required   | Address of the panel                                 |
-| `AGENT_TOKEN`             | required   | Token from the Node agents page                      |
-| `VOLUMES_DIR`             | `/volumes` | Where the server volumes are mounted                 |
-| `TMP_DIR`                 | system tmp | Scratch space for compressed files                   |
-| `ALLOW_PRIVATE_ENDPOINTS` | `false`    | Allow uploads to private addresses (self-hosted MinIO) |
-| `ALLOW_INSECURE_PANEL`    | `false`    | Allow a panel address that is not https              |
+### Updating
 
-## Use it
+The panel checks the latest GitHub release. When a newer version is available,
+the Plugins page shows an **Update** button; `php artisan p:plugin:update fastdl`
+does the same. After updating the plugin, pull the new agent image on each node
+and restart the agent.
 
-1. Add storage. Admins add shared storage under **FastDL → Storage**. Server
-   owners can add their own on the server's **FastDL** page. You need the bucket,
-   endpoint, region, an access key pair and the public base URL players download from.
-   Setting up that public URL (bucket website, CDN, custom domain) is up to you.
-2. On the server's **FastDL** page pick the game and the storage, then tick the
-   folders and files to sync. Every folder can be expanded.
-3. Use **Preview changes** to see what a sync would do, then **Sync now**.
-4. Put the `sv_downloadurl` line shown at the top of the page in your `server.cfg`.
+## Usage
 
-### Optional extras
+1. **Add storage.** Admins add shared storage under **FastDL → Storage**. Server
+   owners can add their own from the server's **FastDL** page.
+2. **Select content.** On the server's **FastDL** page, choose the game profile
+   and storage, then select the folders and files to sync.
+3. **Sync.** **Preview changes** lists what a run would upload and remove.
+   **Sync now** starts it.
+4. **Point the server at the bucket.** Add the `sv_downloadurl` line shown on
+   the page to `server.cfg`, or enable the managed option below.
 
-All three are off until you turn them on in the server's FastDL settings:
+### Storage settings
 
-- **Sync automatically** runs a sync every 1, 3, 6, 12 or 24 hours. The panel's
-  scheduler checks every five minutes.
-- **Set sv_downloadurl for me** keeps one managed `sv_downloadurl` line in
-  `cfg/server.cfg` and comments out other `sv_downloadurl` lines in that file.
-  Turning it off removes the managed line again.
-- **Write the Lua download list** (Garry's Mod) rewrites
-  `lua/autorun/server/fastdl_resources.lua` after every sync with one
-  `resource.AddSingleFile` line per uploaded file. Maps are left out, because
-  the game sends the current map by itself. Leave it off if your addons or a
-  workshop collection already tell clients what to download.
+| Field           | Description                                                          |
+|-----------------|----------------------------------------------------------------------|
+| Bucket          | Bucket name                                                          |
+| Endpoint        | Provider API endpoint without the bucket, e.g. `https://nyc3.digitaloceanspaces.com`. Leave empty for AWS. |
+| Region          | Provider region, e.g. `us-east-1`, `nyc3`, `auto`                    |
+| Access key pair | Needs list, read, write and delete on the bucket                     |
+| Public base URL | URL game clients download from                                       |
+| Folder layout   | Shared (`gmod/`) or per server (`gmod/1a2b3c4d/`)                    |
+| Cache-Control   | Optional header set on uploaded objects                              |
+| Path style      | Enable for providers that require path-style addressing, such as MinIO |
 
-If a sync would remove a large share of what is in the bucket (25% by default)
-while those paths are still ticked, it pauses and asks first.
+The plugin does not configure public access. The bucket, CDN or custom domain
+behind the public base URL must already serve objects to anonymous clients.
 
-Subusers need the FastDL permissions (view, change folders and settings, run
-syncs, choose storage) to use the page.
+With the shared layout, servers on the same storage reuse identical files, and
+an object is removed only when no server references it. The per-server layout
+keeps each server's files separate.
 
-### Folder layout in the bucket
+### Optional features
 
-Each storage has a layout:
+Disabled by default. Enable them per server in the FastDL settings.
 
-- One shared folder per game, for example `gmod/`. Several servers can share
-  files, and a file is only removed when no server uses it any more.
-- One folder per server, for example `gmod/1a2b3c4d/`.
+| Feature | Behaviour |
+|---------|-----------|
+| Scheduled sync | Runs a sync every 1, 3, 6, 12 or 24 hours. |
+| Managed `sv_downloadurl` | Maintains one `sv_downloadurl` line in `cfg/server.cfg` and comments out any others. Disabling it removes the line. |
+| Lua download list (Garry's Mod) | Rewrites `lua/autorun/server/fastdl_resources.lua` after each sync with one `resource.AddSingleFile` call per uploaded file. Maps are omitted because the game sends the current map itself. |
 
-### What is never uploaded
+### Safeguards
 
-For Garry's Mod, for example: `lua`, `cfg`, `data`, `gamemodes`, `bin`, `cache`, `downloads`
-and similar folders, and file types the game refuses to download or that should
-stay private (`.lua`, `.cfg`, `.db`, `.dll`, `.so`, `.exe` and others). See
-`fastdl/config/fastdl.php`.
+- A sync that would remove more than 25% of a server's objects, while those
+  paths are still selected, pauses for confirmation.
+- Folders and file types that clients cannot download or that should stay
+  private are never uploaded. For Garry's Mod this includes `lua`, `cfg`,
+  `data`, `gamemodes` and `bin`, and extensions such as `.lua`, `.cfg`, `.db`,
+  `.dll`, `.so` and `.exe`. The full lists are in the game profiles.
+- Storage endpoints on private or loopback addresses are rejected unless
+  explicitly allowed.
 
-## Settings
+### Permissions
 
-These can be changed in the plugin settings or in the panel's `.env`:
+Server owners and root admins have full access. Subusers need the following
+permissions:
 
-| Variable                           | Default | Meaning                                         |
-|------------------------------------|---------|-------------------------------------------------|
-| `FASTDL_MAX_FILE_SIZE_MB`          | 512     | Larger files are skipped                        |
-| `FASTDL_DELETION_THRESHOLD_PERCENT`| 25      | Pause when more than this share would be removed |
-| `FASTDL_RELAY_CAP_MB`              | 2048    | Limit per run for nodes without an agent        |
-| `FASTDL_ALLOW_OWNER_STORAGE`       | true    | Let server owners add their own storage         |
-| `FASTDL_ALLOW_PRIVATE_ENDPOINTS`   | false   | Allow storage on private addresses              |
-| `FASTDL_AGENT_IMAGE`               | ghcr image | Image used in the install command            |
+| Permission       | Allows                                               |
+|------------------|------------------------------------------------------|
+| `fastdl.read`    | View the FastDL page                                 |
+| `fastdl.update`  | Change the selection and sync settings               |
+| `fastdl.sync`    | Preview, start and cancel syncs                      |
+| `fastdl.storage` | Choose the server's storage and manage their own     |
+
+Shared storage and node agents are covered by separate admin role permissions.
+
+## Configuration
+
+Set in the panel's `.env`:
+
+| Variable                            | Default | Description                                            |
+|-------------------------------------|---------|--------------------------------------------------------|
+| `FASTDL_MAX_FILE_SIZE_MB`           | `512`   | Source files larger than this are skipped              |
+| `FASTDL_DELETION_THRESHOLD_PERCENT` | `25`    | Share of objects a sync may remove without confirmation |
+| `FASTDL_RELAY_CAP_MB`               | `2048`  | Per-run limit for nodes without an agent; `0` disables the fallback |
+| `FASTDL_ALLOW_OWNER_STORAGE`        | `true`  | Let server owners add their own storage                |
+| `FASTDL_ALLOW_PRIVATE_ENDPOINTS`    | `false` | Allow HTTP and private-address storage endpoints       |
+| `FASTDL_AGENT_IMAGE`                | `ghcr.io/gabehirakawa/fastdl-agent:latest` | Image used in the agent install command |
+| `FASTDL_AGENT_CONCURRENCY`          | `2`     | Parallel uploads per sync                              |
+| `FASTDL_HISTORY_DAYS`               | `30`    | Retention of sync history                              |
 
 ## Development
 
+| Path      | Contents                                   |
+|-----------|--------------------------------------------|
+| `fastdl/` | Panel plugin (PHP, Filament)               |
+| `agent/`  | Node agent (Go), published as a Docker image |
+
 ```sh
-# Plugin unit tests (no panel needed)
+# Plugin unit tests (no panel required)
 phpunit -c fastdl/phpunit.xml
 
 # Agent
 cd agent && go test ./...
 ```
 
-The protocol between the panel and the agent is described in `agent/PROTOCOL.md`.
+The panel–agent protocol is documented in [`agent/PROTOCOL.md`](agent/PROTOCOL.md).
 
 ### Releasing
 
-1. Raise `version` in `fastdl/plugin.json` (and `Version` in `agent/main.go`) and merge to `master`.
-2. Push a tag with the same number, for example `git tag v0.2.0 && git push origin v0.2.0`.
+1. Bump `version` in `fastdl/plugin.json` and `Version` in `agent/main.go`, then merge to `master`.
+2. Tag the commit: `git tag v0.2.0 && git push origin v0.2.0`.
 
-The release workflow attaches `fastdl.zip` and `update.json` to a GitHub release,
-which is what panels read for updates. The CI workflow publishes the agent image
-with the same version tag and moves `latest` on `master`.
+The release workflow attaches `fastdl.zip` and `update.json` to the GitHub
+release. CI publishes the agent image under the same version tag.
