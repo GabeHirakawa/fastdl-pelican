@@ -112,6 +112,11 @@ return [
         'refresh' => 'Reload folders',
         'uploads_to' => 'Uploads to',
         'from_addon' => 'from addons/:addon',
+        'from_all_addons' => 'content of every addon',
+        'more_files' => ':count more files here are not listed. Tick the folder to include them.',
+        'excluded' => 'not uploaded',
+        'expand' => 'Open :name',
+        'collapse' => 'Close :name',
     ],
 
     'actions' => [
@@ -125,6 +130,7 @@ return [
 
     'run' => [
         'heading' => 'Sync history',
+        'latest' => 'Latest sync',
         'started' => 'Started',
         'trigger' => 'Started by',
         'status' => 'Result',
@@ -137,7 +143,7 @@ return [
         'preview_notice' => 'Preview started',
         'cancelled' => 'Cancelled by a user.',
         'stale' => 'No progress for :minutes minutes. The node agent or the queue worker may have stopped.',
-        'needs_confirmation' => 'This sync would remove :count files, :percent% of what this server has uploaded. Check that the server\'s files are intact, then continue.',
+        'needs_confirmation' => ':count files in ticked folders are missing from the server, :percent% of what this server has uploaded. A sync would remove them from the bucket. Check that the server\'s files are intact, then continue.',
         'relay_cap' => 'Stopped at the :cap MB limit for syncs relayed through the panel. :remaining files are left. Run the sync again to continue, or ask an administrator to install the node agent.',
         'new' => 'New',
         'changed' => 'Changed',
@@ -209,5 +215,16 @@ return [
         'endpoint_private' => 'The endpoint points to a private or local address, which is not allowed on this panel.',
         'endpoint_unresolvable' => 'The endpoint host name could not be found.',
         'forbidden' => 'You are not allowed to do that.',
+    ],
+    'activity' => [
+        'sync' => 'Started a FastDL sync',
+        'preview' => 'Previewed a FastDL sync',
+        'cancel' => 'Cancelled a FastDL sync',
+        'confirm' => 'Confirmed a paused FastDL sync',
+        'selection' => 'Changed which folders FastDL syncs',
+        'settings' => 'Changed FastDL settings',
+        'storage-create' => 'Added FastDL storage <b>:name</b>',
+        'storage-update' => 'Updated FastDL storage <b>:name</b>',
+        'storage-delete' => 'Deleted FastDL storage <b>:name</b>',
     ],
 ];

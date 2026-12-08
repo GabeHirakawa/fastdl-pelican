@@ -68,6 +68,8 @@ class RelayRunner
         $capReached = false;
 
         $temporary = TemporaryDirectory::make()->deleteWhenDestroyed();
+        $source = $temporary->path('source.bin');
+        $packed = $temporary->path('packed.bz2');
 
         while (true) {
             $entry = $this->runs->leaseUploads($run, 1)->first();
@@ -82,8 +84,6 @@ class RelayRunner
                 break;
             }
 
-            $source = $temporary->path('source');
-            $packed = $temporary->path('packed');
 
             try {
                 $this->wings->download($run->server, $user, WingsFiles::join($gameDir, (string) $entry->source_path), $source);

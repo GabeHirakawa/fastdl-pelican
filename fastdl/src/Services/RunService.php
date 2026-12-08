@@ -218,6 +218,7 @@ class RunService
         $keep = $run->setting('delete_mode') === DeleteMode::Keep->value;
         $counts = ['new' => 0, 'changed' => 0, 'unchanged' => 0, 'delete' => 0, 'skipped' => 0, 'bytes' => 0];
         $rows = [];
+        $unexpected = 0;
 
         $flush = function () use (&$rows): void {
             if ($rows !== []) {
@@ -235,6 +236,12 @@ class RunService
 
             if ($entry->action === PlanEntry::DELETE && $keep) {
                 continue;
+            }
+
+            // Files that are still ticked but gone from the server are what a wipe looks like.
+            // Objects that go away because their folder was unticked are intentional.
+            if ($entry->action === PlanEntry::DELETE && $selection->isSelected((string) $entry->sourcePath)) {
+                $unexpected++;
             }
 
             match ($entry->action) {
@@ -284,13 +291,13 @@ class RunService
         }
 
         $guard = new DeletionGuard((int) $run->setting('deletion_threshold', 25));
-        if (!$run->deletions_confirmed && $guard->needsConfirmation($counts['delete'], $manifestSize)) {
+        if (!$run->deletions_confirmed && $guard->needsConfirmation($unexpected, $manifestSize)) {
             $run->forceFill([
                 'status' => RunStatus::AwaitingConfirmation,
                 'claimed_at' => null,
                 'message' => trans('fastdl::strings.run.needs_confirmation', [
-                    'count' => $counts['delete'],
-                    'percent' => (int) floor($counts['delete'] * 100 / max(1, $manifestSize)),
+                    'count' => $unexpected,
+                    'percent' => (int) floor($unexpected * 100 / max(1, $manifestSize)),
                 ]),
             ])->save();
 

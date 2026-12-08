@@ -159,7 +159,7 @@ class AgentResource extends Resource
                         ->whereNotIn('id', Agent::query()->select('node_id'))
                         ->orderBy('name')
                         ->pluck('name', 'id'))
-                    ->placeholder(trans('fastdl::strings.agents.no_nodes'))
+                    ->helperText(fn () => Node::query()->whereNotIn('id', Agent::query()->select('node_id'))->exists() ? null : trans('fastdl::strings.agents.no_nodes'))
                     ->required()
                     ->exists('nodes', 'id')
                     ->unique('fastdl_agents', 'node_id'),
