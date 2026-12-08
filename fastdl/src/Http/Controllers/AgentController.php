@@ -96,6 +96,11 @@ class AgentController extends Controller
         // and it ends the run in the upload phase too.
         $error = $request->input('error');
         if (is_string($error) && $error !== '') {
+            // Only while the agent is the one working on the run: a paused, finished or cancelled run stays as it is
+            if (!in_array($run->refresh()->status, [RunStatus::Scanning, RunStatus::Uploading], true)) {
+                return $this->status($run);
+            }
+
             return $this->status($this->runs->fail($run, trans('fastdl::strings.run.agent_failed', ['error' => mb_substr($error, 0, 500)])));
         }
 
