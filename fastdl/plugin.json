@@ -1,0 +1,23 @@
+{
+    "id": "fastdl",
+    "name": "FastDL Sync",
+    "author": "GabeHirakawa",
+    "version": "0.1.0",
+    "description": "Sync chosen game server folders to S3-compatible storage for Source engine FastDL (sv_downloadurl).",
+    "category": "plugin",
+    "url": "https://github.com/GabeHirakawa/fastdl-pelican",
+    "update_url": null,
+    "namespace": "GabeHirakawa\\Fastdl",
+    "class": "FastdlPlugin",
+    "panels": [
+        "admin",
+        "server"
+    ],
+    "panel_version": null,
+    "api_version": 1,
+    "composer_packages": null,
+    "meta": {
+        "status": "enabled",
+        "status_message": null
+    }
+}
