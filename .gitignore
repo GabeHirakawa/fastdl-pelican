@@ -1,5 +1,6 @@
 /vendor/
 /agent/fastdl-agent
+/agent/agent
 /agent/dist/
 .phpunit.result.cache
 .phpunit.cache/
