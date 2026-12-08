@@ -1,0 +1,49 @@
+name: Release
+
+# Push a tag like v0.2.0 to publish a release. The tag must match the version
+# in fastdl/plugin.json. The panel reads update.json from the latest release
+# to offer the update, and the CI workflow publishes the agent image with the
+# same version tag.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches plugin.json
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(jq -r .version fastdl/plugin.json)"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match plugin.json version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build the plugin archive
+        run: |
+          mkdir -p dist
+          zip -r dist/fastdl.zip fastdl -x 'fastdl/tests/*' 'fastdl/phpunit.xml' 'fastdl/.phpunit.cache/*' 'fastdl/vendor/*'
+
+      - name: Write update.json
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          sha="$(sha256sum dist/fastdl.zip | cut -d' ' -f1)"
+          jq -n --arg version "$VERSION" --arg sha "$sha" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/fastdl.zip" \
+            '{"*": {version: $version, download_url: $url, sha256: $sha}}' > dist/update.json
+          cat dist/update.json
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/fastdl.zip dist/update.json --title "$GITHUB_REF_NAME" --generate-notes
