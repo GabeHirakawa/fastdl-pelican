@@ -30,7 +30,7 @@ mirror.
 Garry's Mod, Counter-Strike: Source, Team Fortress 2, Counter-Strike: Global
 Offensive, Left 4 Dead 2, Half-Life 2: Deathmatch, Day of Defeat: Source.
 
-Profiles are defined in [`fastdl/config/fastdl.php`](fastdl/config/fastdl.php).
+Profiles are defined in [`config/fastdl.php`](config/fastdl.php).
 
 ## Requirements
 
@@ -54,8 +54,9 @@ Then install **FastDL Sync** from the plugin list.
 <details>
 <summary>Manual installation</summary>
 
-Copy the `fastdl` directory into the panel's `plugins` directory so that
-`plugins/fastdl/plugin.json` exists, then run:
+Download and unpack `fastdl.zip` from the latest release, or clone this
+repository into a folder named `fastdl`. Copy that folder into the panel's
+`plugins` directory so that `plugins/fastdl/plugin.json` exists, then run:
 
 ```sh
 php artisan p:plugin:install fastdl
@@ -189,12 +190,12 @@ Set in the panel's `.env`:
 
 | Path      | Contents                                   |
 |-----------|--------------------------------------------|
-| `fastdl/` | Panel plugin (PHP, Filament)               |
-| `agent/`  | Node agent (Go), published as a Docker image |
+| `/`       | Panel plugin (PHP, Filament). `plugin.json` is at the repository root. |
+| `agent/`  | Node agent (Go), published as a Docker image. Not part of the plugin archive. |
 
 ```sh
 # Plugin unit tests (no panel required)
-phpunit -c fastdl/phpunit.xml
+phpunit
 
 # Agent
 cd agent && go test ./...
@@ -204,7 +205,7 @@ The panel–agent protocol is documented in [`agent/PROTOCOL.md`](agent/PROTOCOL
 
 ### Releasing
 
-1. Bump `version` in `fastdl/plugin.json` and `Version` in `agent/main.go`, then merge to `master`.
+1. Bump `version` in `plugin.json` and `Version` in `agent/main.go`, then merge to `master`.
 2. Tag the commit: `git tag v0.2.0 && git push origin v0.2.0`.
 
 The release workflow attaches `fastdl.zip` and `update.json` to the GitHub

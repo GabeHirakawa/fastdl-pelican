@@ -21,9 +21,9 @@ jobs:
           tools: phpunit:12
           coverage: none
       - name: Lint
-        run: find fastdl -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+        run: find config database lang resources routes src tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
       - name: Unit tests
-        run: phpunit -c fastdl/phpunit.xml
+        run: phpunit -c phpunit.xml
 
   agent:
     name: Agent tests

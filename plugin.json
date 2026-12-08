@@ -1,7 +1,7 @@
 {
     "id": "fastdl",
     "name": "FastDL Sync",
-    "author": "GabeHirakawa",
+    "author": "gkh",
     "version": "0.2.0",
     "description": "Sync chosen game server folders to S3-compatible storage for Source engine FastDL (sv_downloadurl).",
     "category": "plugin",
