@@ -1,7 +1,7 @@
 name: Release
 
 # Push a tag like v0.2.0 to publish a release. The tag must match the version
-# in fastdl/plugin.json. The panel reads update.json from the latest release
+# in plugin.json. The panel reads update.json from the latest release
 # to offer the update, and the CI workflow publishes the agent image with the
 # same version tag.
 on:
@@ -21,7 +21,7 @@ jobs:
         id: version
         run: |
           tag="${GITHUB_REF_NAME#v}"
-          version="$(jq -r .version fastdl/plugin.json)"
+          version="$(jq -r .version plugin.json)"
           if [ "$tag" != "$version" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match plugin.json version $version"
             exit 1
@@ -30,8 +30,10 @@ jobs:
 
       - name: Build the plugin archive
         run: |
+          # The archive must unpack to a folder named after the plugin id.
+          # Files marked export-ignore in .gitattributes are left out.
           mkdir -p dist
-          zip -r dist/fastdl.zip fastdl -x 'fastdl/tests/*' 'fastdl/phpunit.xml' 'fastdl/.phpunit.cache/*' 'fastdl/vendor/*'
+          git archive --format=zip --prefix=fastdl/ -o dist/fastdl.zip HEAD
 
       - name: Write update.json
         env:
