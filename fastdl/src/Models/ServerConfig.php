@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $sync_interval_minutes
  * @property ?string $resource_list_hash
  * @property ?string $download_url_written
+ * @property ?string $resource_list_path
+ * @property ?string $download_url_path
  */
 class ServerConfig extends Model
 {

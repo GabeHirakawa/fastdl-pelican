@@ -58,17 +58,16 @@ class ServerFiles
         $profile = $this->profiles->find($config->profile);
         $target = $config->storage_target_id ? StorageTarget::query()->find($config->storage_target_id) : null;
         $wanted = $config->write_resource_list && $profile?->resourceList !== null && $target !== null;
+        $path = $wanted ? WingsFiles::join($profile->gameDir, $profile->resourceList) : null;
+
+        // Undo a list written earlier when the option is off, or when the game changed
+        // and the list now belongs somewhere else. Clients then stop asking for those files.
+        if ($config->resource_list_path !== null && $config->resource_list_path !== $path) {
+            $this->wings->write($server, $config->resource_list_path, ResourceList::renderDisabled());
+            $config->forceFill(['resource_list_hash' => null, 'resource_list_path' => null])->save();
+        }
 
         if (!$wanted) {
-            // Undo a list that was written earlier, so clients stop asking for those files.
-            if ($config->resource_list_hash !== null && $profile?->resourceList !== null) {
-                $this->wings->write($server, WingsFiles::join($profile->gameDir, $profile->resourceList), ResourceList::renderDisabled());
-            }
-
-            if ($config->resource_list_hash !== null) {
-                $config->forceFill(['resource_list_hash' => null])->save();
-            }
-
             return null;
         }
 
@@ -80,17 +79,17 @@ class ServerFiles
             ->pluck('object_key');
 
         $paths = ResourceList::paths($keys->map(function (string $key) use ($prefix) {
-            $path = str_starts_with($key, $prefix) ? substr($key, strlen($prefix)) : $key;
+            $content = str_starts_with($key, $prefix) ? substr($key, strlen($prefix)) : $key;
 
-            return str_ends_with($path, '.bz2') ? substr($path, 0, -4) : $path;
+            return str_ends_with($content, '.bz2') ? substr($content, 0, -4) : $content;
         }), $profile->resourceListSkip);
 
         $content = ResourceList::render($paths);
         $hash = hash('sha256', $content);
 
-        if ($hash !== $config->resource_list_hash) {
-            $this->wings->write($server, WingsFiles::join($profile->gameDir, $profile->resourceList), $content);
-            $config->forceFill(['resource_list_hash' => $hash])->save();
+        if ($hash !== $config->resource_list_hash || $config->resource_list_path !== $path) {
+            $this->wings->write($server, $path, $content);
+            $config->forceFill(['resource_list_hash' => $hash, 'resource_list_path' => $path])->save();
         }
 
         return count($paths) > ResourceList::SOFT_LIMIT
@@ -101,28 +100,40 @@ class ServerFiles
     private function downloadUrl(Server $server, ServerConfig $config): ?string
     {
         $profile = $this->profiles->find($config->profile);
-        if ($profile?->configFile === null) {
-            return null;
-        }
-
         $target = $config->storage_target_id ? StorageTarget::query()->find($config->storage_target_id) : null;
-        $url = $config->set_download_url && $target !== null
+
+        $url = $config->set_download_url && $profile?->configFile !== null && $target !== null
             ? KeyLayout::downloadUrl($target->public_url, $this->runs->prefixFor($server, $target, $profile))
             : null;
+        $path = $url !== null ? WingsFiles::join($profile->gameDir, $profile->configFile) : null;
 
-        if ($url === $config->download_url_written) {
+        if ($url === $config->download_url_written && $path === $config->download_url_path) {
             return null;
         }
 
-        $path = WingsFiles::join($profile->gameDir, $profile->configFile);
+        // Take the line out of the file it was written to before, when the option
+        // is off or the game changed and the config file is a different one now.
+        if ($config->download_url_path !== null && $config->download_url_path !== $path) {
+            $old = $this->wings->read($server, $config->download_url_path);
+            if ($old !== null && ($cleaned = ConfigLine::remove($old)) !== $old) {
+                $this->wings->write($server, $config->download_url_path, $cleaned);
+            }
+
+            $config->forceFill(['download_url_written' => null, 'download_url_path' => null])->save();
+        }
+
+        if ($url === null) {
+            return null;
+        }
+
         $current = $this->wings->read($server, $path) ?? '';
-        $updated = $url === null ? ConfigLine::remove($current) : ConfigLine::set($current, $url);
+        $updated = ConfigLine::set($current, $url);
 
         if ($updated !== $current) {
             $this->wings->write($server, $path, $updated);
         }
 
-        $config->forceFill(['download_url_written' => $url])->save();
+        $config->forceFill(['download_url_written' => $url, 'download_url_path' => $path])->save();
 
         return null;
     }
