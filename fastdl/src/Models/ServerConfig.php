@@ -21,6 +21,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $upload_plain
  * @property bool $write_resource_list
  * @property bool $set_download_url
+ * @property ?int $sync_interval_minutes
+ * @property ?string $resource_list_hash
+ * @property ?string $download_url_written
  */
 class ServerConfig extends Model
 {
@@ -28,7 +31,7 @@ class ServerConfig extends Model
 
     protected $fillable = [
         'server_id', 'storage_target_id', 'profile', 'includes', 'excludes', 'delete_mode',
-        'upload_plain', 'write_resource_list', 'set_download_url',
+        'upload_plain', 'write_resource_list', 'set_download_url', 'sync_interval_minutes',
     ];
 
     protected $attributes = [
@@ -49,6 +52,7 @@ class ServerConfig extends Model
             'upload_plain' => 'boolean',
             'write_resource_list' => 'boolean',
             'set_download_url' => 'boolean',
+            'sync_interval_minutes' => 'integer',
         ];
     }
 

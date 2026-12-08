@@ -165,6 +165,32 @@ class WingsFiles
         }
     }
 
+    /**
+     * Read a small text file. Returns null when it does not exist.
+     */
+    public function read(Server $server, string $path, int $maxBytes = 1048576): ?string
+    {
+        try {
+            return $this->files->setServer($server)->getContent('/' . ltrim($path, '/'), $maxBytes);
+        } catch (\Illuminate\Contracts\Filesystem\FileNotFoundException $exception) {
+            return null;
+        } catch (Throwable $exception) {
+            throw FastdlException::make('node_unreachable', ['error' => $exception->getMessage() ?: class_basename($exception)]);
+        }
+    }
+
+    /**
+     * Create or replace a small text file on the server.
+     */
+    public function write(Server $server, string $path, string $content): void
+    {
+        try {
+            $this->files->setServer($server)->putContent('/' . ltrim($path, '/'), $content);
+        } catch (Throwable $exception) {
+            throw FastdlException::make('node_unreachable', ['error' => $exception->getMessage() ?: class_basename($exception)]);
+        }
+    }
+
     public static function join(string ...$parts): string
     {
         return implode('/', array_filter(array_map(fn (string $part) => trim($part, '/'), $parts), fn (string $part) => $part !== ''));

@@ -38,6 +38,7 @@ return [
         'not_set_up' => 'FastDL is not set up for this server yet',
         'not_set_up_help' => 'Choose a game and a storage below, then tick the folders that hold your custom content.',
         'download_url' => 'Add this line to your server.cfg',
+        'download_url_managed' => 'Set for you in :file',
         'download_url_too_long' => 'This address is longer than the 127 characters Source allows for sv_downloadurl. Use a shorter public base URL.',
         'copy' => 'Copy',
         'copied' => 'Copied',
@@ -58,6 +59,22 @@ return [
         'upload_plain' => 'Also upload uncompressed copies',
         'upload_plain_help' => 'Source clients ask for the .bz2 file first, so this is rarely needed and doubles the space used.',
         'saved' => 'Settings saved',
+        'schedule' => 'Sync automatically',
+        'schedule_off' => 'Off, only when started by hand',
+        'schedule_help' => 'Counted from the last sync, so a sync started by hand pushes the next one back. A sync that would remove a lot still pauses and waits for you.',
+        'schedule_minutes' => 'Every minute|Every :count minutes',
+        'schedule_hours' => 'Every hour|Every :count hours',
+        'schedule_days' => 'Every day|Every :count days',
+        'set_download_url' => 'Set sv_downloadurl for me',
+        'set_download_url_help' => 'Keeps one sv_downloadurl line in :file. Other sv_downloadurl lines in that file are commented out. Applies on the next map change.',
+        'write_resource_list' => 'Write the Lua download list',
+        'write_resource_list_help' => 'Rewrites :file after every sync with one resource.AddSingleFile line per uploaded file, so players download everything on join. Maps are left out. Leave this off if your addons already list their files.',
+    ],
+
+    'extras' => [
+        'resource_list_failed' => 'The Lua download list could not be written: :error',
+        'download_url_failed' => 'sv_downloadurl could not be set: :error',
+        'resource_list_large' => 'The Lua download list has :count files. The game stops accepting downloads at about :limit, so untick content players do not need on join.',
     ],
 
     'storage' => [

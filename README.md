@@ -16,8 +16,9 @@ Source engine game server to S3-compatible storage, ready to be used as
   MinIO and others). Server owners can add their own storage, and admins can
   offer shared storage.
 
-Status: phase 1. Manual sync and preview work. Schedules, the
-`resource.AddFile` Lua list and setting `sv_downloadurl` automatically are planned.
+Supported games: Garry's Mod, Counter-Strike: Source, Team Fortress 2,
+Counter-Strike: Global Offensive, Left 4 Dead 2, Half-Life 2: Deathmatch and
+Day of Defeat: Source. More can be added in `fastdl/config/fastdl.php`.
 
 ## Repository layout
 
@@ -99,6 +100,21 @@ Agent settings (environment variables):
 3. Use **Preview changes** to see what a sync would do, then **Sync now**.
 4. Put the `sv_downloadurl` line shown at the top of the page in your `server.cfg`.
 
+### Optional extras
+
+All three are off until you turn them on in the server's FastDL settings:
+
+- **Sync automatically** runs a sync every 1, 3, 6, 12 or 24 hours. The panel's
+  scheduler checks every five minutes.
+- **Set sv_downloadurl for me** keeps one managed `sv_downloadurl` line in
+  `cfg/server.cfg` and comments out other `sv_downloadurl` lines in that file.
+  Turning it off removes the managed line again.
+- **Write the Lua download list** (Garry's Mod) rewrites
+  `lua/autorun/server/fastdl_resources.lua` after every sync with one
+  `resource.AddSingleFile` line per uploaded file. Maps are left out, because
+  the game sends the current map by itself. Leave it off if your addons or a
+  workshop collection already tell clients what to download.
+
 If a sync would remove a large share of what is in the bucket (25% by default)
 while those paths are still ticked, it pauses and asks first.
 
@@ -115,7 +131,7 @@ Each storage has a layout:
 
 ### What is never uploaded
 
-For Garry's Mod: `lua`, `cfg`, `data`, `gamemodes`, `bin`, `cache`, `downloads`
+For Garry's Mod, for example: `lua`, `cfg`, `data`, `gamemodes`, `bin`, `cache`, `downloads`
 and similar folders, and file types the game refuses to download or that should
 stay private (`.lua`, `.cfg`, `.db`, `.dll`, `.so`, `.exe` and others). See
 `fastdl/config/fastdl.php`.

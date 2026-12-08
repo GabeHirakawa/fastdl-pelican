@@ -70,7 +70,7 @@
 
                 @if ($downloadUrl)
                     <div class="fdl-url" x-data="{ copied: false }">
-                        <span class="fdl-muted">{{ trans('fastdl::strings.page.download_url') }}</span>
+                        <span class="fdl-muted">{{ $this->config()->set_download_url && $this->profile()?->configFile ? trans('fastdl::strings.page.download_url_managed', ['file' => $this->profile()->configFile]) : trans('fastdl::strings.page.download_url') }}</span>
                         <code class="fdl-mono">sv_downloadurl "{{ $downloadUrl }}"</code>
                         <x-filament::button color="gray" size="sm" icon="tabler-copy"
                             data-copy="sv_downloadurl &quot;{{ $downloadUrl }}&quot;"

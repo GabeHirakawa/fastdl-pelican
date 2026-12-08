@@ -504,7 +504,79 @@ class RunService
             'last_activity_at' => now(),
         ])->save();
 
+        $this->updateServerFiles($run);
+
         return $run;
+    }
+
+    /**
+     * Refresh the optional Lua download list and sv_downloadurl line. A problem
+     * here is added to the run's message, it never turns a finished sync into a failed one.
+     */
+    private function updateServerFiles(SyncRun $run): void
+    {
+        if ($run->dry_run || $run->server === null) {
+            return;
+        }
+
+        try {
+            $problems = app(ServerFiles::class)->apply($run->server);
+        } catch (Throwable $exception) {
+            report($exception);
+            $problems = [$exception->getMessage()];
+        }
+
+        if ($problems !== []) {
+            $run->forceFill(['message' => trim(($run->message ?? '') . ' ' . implode(' ', $problems))])->save();
+        }
+    }
+
+    /**
+     * Start a sync for every server whose schedule is due.
+     *
+     * @return int How many syncs were started
+     */
+    public function startDue(): int
+    {
+        $started = 0;
+
+        $configs = ServerConfig::query()
+            ->whereNotNull('sync_interval_minutes')
+            ->where('sync_interval_minutes', '>', 0)
+            ->whereNotNull('storage_target_id')
+            ->whereNotNull('profile')
+            ->with('server')
+            ->get();
+
+        foreach ($configs as $config) {
+            $server = $config->server;
+            if ($server === null) {
+                continue;
+            }
+
+            // Count from the last real sync, whoever started it, so a manual sync pushes the next one back.
+            $last = SyncRun::query()
+                ->where('server_id', $server->id)
+                ->where('dry_run', false)
+                ->latest('id')
+                ->first();
+
+            if ($last !== null && ($last->status->isActive() || $last->started_at?->gt(now()->subMinutes($config->sync_interval_minutes)))) {
+                continue;
+            }
+
+            try {
+                $this->start($server, null, 'schedule');
+                $started++;
+            } catch (Throwable $exception) {
+                // A preview in progress or missing storage: try again on the next pass.
+                if (!$exception instanceof FastdlException) {
+                    report($exception);
+                }
+            }
+        }
+
+        return $started;
     }
 
     /**

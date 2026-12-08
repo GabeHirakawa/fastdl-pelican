@@ -12,6 +12,9 @@ final class GameProfile
      * @param  string[]  $never  Top-level folders that are never listed or uploaded
      * @param  string[]  $blockExtensions  File extensions that are never uploaded
      * @param  string[]  $eggMatch  Lower-case fragments matched against the egg name and tags
+     * @param  ?string  $resourceList  Where the Lua download list is written, when the game supports one
+     * @param  string[]  $resourceListSkip  Content folders left out of the Lua download list
+     * @param  ?string  $configFile  The config file that can carry sv_downloadurl
      */
     public function __construct(
         public readonly string $id,
@@ -22,6 +25,9 @@ final class GameProfile
         public readonly array $never = [],
         public readonly array $blockExtensions = [],
         public readonly array $eggMatch = [],
+        public readonly ?string $resourceList = null,
+        public readonly array $resourceListSkip = [],
+        public readonly ?string $configFile = null,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -38,7 +44,17 @@ final class GameProfile
             never: $lower($data['never'] ?? []),
             blockExtensions: $lower($data['block_ext'] ?? []),
             eggMatch: $lower($data['egg_match'] ?? []),
+            resourceList: self::relativeFile($data['resource_list'] ?? null),
+            resourceListSkip: $lower($data['resource_list_skip'] ?? []),
+            configFile: self::relativeFile($data['config_file'] ?? null),
         );
+    }
+
+    private static function relativeFile(mixed $value): ?string
+    {
+        $value = is_string($value) ? PathMapper::normalize($value) : null;
+
+        return $value === null || $value === '' ? null : $value;
     }
 
     public function isContentFolder(string $segment): bool
