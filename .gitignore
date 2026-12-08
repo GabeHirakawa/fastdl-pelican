@@ -1,0 +1,10 @@
+/vendor/
+/fastdl/vendor/
+/agent/fastdl-agent
+/agent/dist/
+.phpunit.result.cache
+.phpunit.cache/
+.idea/
+.vscode/
+*.log
+.env
