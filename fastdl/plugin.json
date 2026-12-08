@@ -6,7 +6,7 @@
     "description": "Sync chosen game server folders to S3-compatible storage for Source engine FastDL (sv_downloadurl).",
     "category": "plugin",
     "url": "https://github.com/GabeHirakawa/fastdl-pelican",
-    "update_url": null,
+    "update_url": "https://github.com/GabeHirakawa/fastdl-pelican/releases/latest/download/update.json",
     "namespace": "GabeHirakawa\\Fastdl",
     "class": "FastdlPlugin",
     "panels": [
@@ -15,9 +15,5 @@
     ],
     "panel_version": null,
     "api_version": 1,
-    "composer_packages": null,
-    "meta": {
-        "status": "enabled",
-        "status_message": null
-    }
+    "composer_packages": null
 }

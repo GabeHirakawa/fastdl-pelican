@@ -35,12 +35,31 @@ Status: phase 1. Manual sync and preview work. Schedules, the
 
 ## Install the plugin
 
-1. Copy the `fastdl` folder into the panel's `plugins` directory, so that
-   `plugins/fastdl/plugin.json` exists. With the Docker panel, put it in the
-   mounted plugins volume.
-2. In the admin area open **Plugins** and install **FastDL Sync**, or run
-   `php artisan p:plugin:install fastdl`.
-3. Open the plugin's settings to adjust limits if you want. The defaults are fine.
+Easiest: in the admin area open **Plugins**, choose **Import**, and give it the
+URL of the latest release archive:
+
+```
+https://github.com/GabeHirakawa/fastdl-pelican/releases/latest/download/fastdl.zip
+```
+
+Then install **FastDL Sync** from the list.
+
+By hand: copy the `fastdl` folder into the panel's `plugins` directory, so that
+`plugins/fastdl/plugin.json` exists, then install it on the Plugins page or run
+`php artisan p:plugin:install fastdl`. With the official Docker compose file:
+
+```sh
+docker compose cp fastdl panel:/var/www/html/plugins/fastdl
+docker compose exec -u root panel chown -R www-data:www-data /var/www/html/plugins/fastdl
+docker compose exec panel php artisan p:plugin:install fastdl
+```
+
+## Update the plugin
+
+The panel checks the latest GitHub release. When there is a newer version, the
+Plugins page shows an **Update** button, and `php artisan p:plugin:update fastdl`
+does the same from a shell. Nothing updates on its own. After a plugin update,
+pull the new agent image on each node and restart the agent.
 
 ## Install the node agent
 
@@ -55,10 +74,8 @@ The agent mounts the server volumes read-only, makes outbound connections only
 (to the panel and to the bucket) and never receives your storage keys. The panel
 hands it short-lived upload links instead.
 
-The command uses `ghcr.io/gabehirakawa/fastdl-agent:latest`. While this
-repository is private, the image is private too, so either log the node in to
-ghcr.io, make the package public, or build the image yourself with
-`docker build -t fastdl-agent agent` and set `FASTDL_AGENT_IMAGE`.
+The command uses `ghcr.io/gabehirakawa/fastdl-agent:latest`. To use your own
+build instead, run `docker build -t fastdl-agent agent` and set `FASTDL_AGENT_IMAGE`.
 
 Agent settings (environment variables):
 
@@ -127,3 +144,12 @@ cd agent && go test ./...
 ```
 
 The protocol between the panel and the agent is described in `agent/PROTOCOL.md`.
+
+### Releasing
+
+1. Raise `version` in `fastdl/plugin.json` (and `Version` in `agent/main.go`) and merge to `master`.
+2. Push a tag with the same number, for example `git tag v0.2.0 && git push origin v0.2.0`.
+
+The release workflow attaches `fastdl.zip` and `update.json` to a GitHub release,
+which is what panels read for updates. The CI workflow publishes the agent image
+with the same version tag and moves `latest` on `master`.
