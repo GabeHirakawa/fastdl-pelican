@@ -26,9 +26,6 @@ class AgentController extends Controller
     /** A claimed run whose agent has been silent this long may be picked up again. */
     private const RECLAIM_SECONDS = 120;
 
-    /** Compressed files above this size are uploaded in parts. */
-    public const MULTIPART_THRESHOLD = 64 * 1024 * 1024;
-
     public const PART_SIZE = 32 * 1024 * 1024;
 
     public function __construct(private readonly RunService $runs) {}
@@ -85,7 +82,7 @@ class AgentController extends Controller
                 'never' => $profile->never,
                 'addon_dir' => $profile->addonDir,
                 'concurrency' => max(1, min(16, (int) config('fastdl.agent_concurrency', 2))),
-                'multipart_threshold' => self::MULTIPART_THRESHOLD,
+                'multipart_threshold' => max(5, (int) config('fastdl.multipart_threshold_mb', 64)) * 1024 * 1024,
             ],
             'poll_seconds' => 5,
         ]);

@@ -25,8 +25,14 @@ return [
     /* Allow http:// endpoints and endpoints on private addresses, for a self-hosted MinIO or Garage. */
     'allow_private_endpoints' => (bool) env('FASTDL_ALLOW_PRIVATE_ENDPOINTS', false),
 
+    /* The agent image shown in the install command under Admin > FastDL > Node agents. */
+    'agent_image' => env('FASTDL_AGENT_IMAGE', 'ghcr.io/gabehirakawa/fastdl-agent:latest'),
+
     /* Files an agent uploads at the same time, per sync. */
     'agent_concurrency' => (int) env('FASTDL_AGENT_CONCURRENCY', 2),
+
+    /* Compressed files larger than this many megabytes are uploaded in 32 MB parts. */
+    'multipart_threshold_mb' => (int) env('FASTDL_MULTIPART_THRESHOLD_MB', 64),
 
     /* Minutes a signed upload link stays valid. */
     'upload_link_minutes' => (int) env('FASTDL_UPLOAD_LINK_MINUTES', 60),
